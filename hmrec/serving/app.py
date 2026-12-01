@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Literal
 
 import redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 from fastapi import FastAPI, HTTPException, Query, Request, Response
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
@@ -28,6 +30,21 @@ class EventIn(BaseModel):
     uid: str = Field(min_length=1, max_length=64)
     article_id: int
     kind: Literal["click", "cart", "purchase"]
+
+
+REDIS_SOCKET_TIMEOUT_S = 0.1   # 추천 한 번에 쓸 수 있는 Redis 시간. 넘으면 기록 없이(degraded) 답한다.
+REDIS_CONNECT_TIMEOUT_S = 0.2
+
+
+def make_redis(url: str) -> redis.Redis:
+    """느리거나 멈춘 Redis 를 기다리지 않도록 시간 제한을 걸고 재시도를 끈 클라이언트."""
+    return redis.Redis.from_url(
+        url,
+        socket_timeout=REDIS_SOCKET_TIMEOUT_S,
+        socket_connect_timeout=REDIS_CONNECT_TIMEOUT_S,
+        retry=Retry(NoBackoff(), 0),
+        retry_on_timeout=False,
+    )
 
 
 PERSONA_UID = re.compile(r"^(persona:\d+)(?::([A-Za-z0-9]+))?$")
@@ -128,7 +145,7 @@ def __getattr__(name: str):
     if name == "app":
         app = create_app(
             Path(os.environ["ARTIFACTS_DIR"]),
-            redis.Redis.from_url(os.environ["REDIS_URL"]),
+            make_redis(os.environ["REDIS_URL"]),
             Path(os.environ["IMAGES_DIR"]),
         )
         globals()["app"] = app
