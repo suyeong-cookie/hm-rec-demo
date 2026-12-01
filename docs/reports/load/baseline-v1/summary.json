@@ -1,0 +1,42 @@
+[
+ {
+  "users": 10,
+  "requests": 1393,
+  "failures": 0,
+  "p50_ms": 3.0,
+  "p95_ms": 5.0,
+  "p99_ms": 6.0,
+  "rps": 23.620177602291644,
+  "recommend_p95_ms": 5.0
+ },
+ {
+  "users": 50,
+  "requests": 6873,
+  "failures": 0,
+  "p50_ms": 3.0,
+  "p95_ms": 6.0,
+  "p99_ms": 13.0,
+  "rps": 116.37955432790848,
+  "recommend_p95_ms": 7.0
+ },
+ {
+  "users": 100,
+  "requests": 13065,
+  "failures": 0,
+  "p50_ms": 4.0,
+  "p95_ms": 10.0,
+  "p99_ms": 22.0,
+  "rps": 221.20106754882428,
+  "recommend_p95_ms": 11.0
+ },
+ {
+  "users": 200,
+  "requests": 23485,
+  "failures": 0,
+  "p50_ms": 6.0,
+  "p95_ms": 22.0,
+  "p99_ms": 37.0,
+  "rps": 397.6513352221731,
+  "recommend_p95_ms": 23.0
+ }
+]
