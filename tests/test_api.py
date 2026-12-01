@@ -77,3 +77,30 @@ def test_redis_down_keeps_persona_base(client, monkeypatch):
     monkeypatch.setattr(EventStore, "recent", raise_redis_error)
     body = client.get("/api/recommend", params={"uid": "persona:0:x"}).json()
     assert body["degraded"] is True and body["items"][0]["reason"] == "재구매"
+
+
+def _count(text: str, endpoint: str, status: str) -> float:
+    for line in text.splitlines():
+        if line.startswith("rec_requests_total{") and f'endpoint="{endpoint}"' in line and f'status="{status}"' in line:
+            return float(line.rsplit(" ", 1)[1])
+    return 0.0
+
+
+def test_unhandled_error_counted_as_500(app, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    c = TestClient(app, raise_server_exceptions=False)
+    before = _count(c.get("/metrics").text, "/api/recommend", "500")
+    def boom(*a, **kw):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(app.state.rec, "recommend", boom)
+    assert c.get("/api/recommend", params={"uid": "u1"}).status_code == 500
+    assert _count(c.get("/metrics").text, "/api/recommend", "500") == before + 1
+
+
+def test_unknown_api_path_uses_one_label(client):
+    client.get("/api/does-not-exist-1")
+    client.get("/api/does-not-exist-2")
+    text = client.get("/metrics").text
+    assert "does-not-exist" not in text

@@ -9,9 +9,11 @@ import redis
 from redis.backoff import NoBackoff
 from redis.retry import Retry
 from fastapi import FastAPI, HTTPException, Query, Request, Response
+from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import BaseModel, Field
+from starlette.routing import Match
 
 from hmrec.artifacts import load_artifacts
 from hmrec.data.images import image_relpath
@@ -69,12 +71,23 @@ def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     app.mount("/img", StaticFiles(directory=images_dir, check_dir=False), name="img")
 
+    def route_label(request: Request) -> str:
+        # 라벨은 실제 경로가 아니라 라우트 틀로(없는 경로는 "other") 해서 시계열이 늘어나지 않게 한다.
+        for r in app.router.routes:
+            if isinstance(r, APIRoute) and r.matches(request.scope)[0] == Match.FULL:
+                return r.path
+        return "other"
+
     @app.middleware("http")
     async def count_requests(request: Request, call_next):
-        response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            REQUESTS.labels(request.url.path, str(response.status_code)).inc()
-        return response
+        status = "500"  # 처리 안 된 예외로 빠져나가도 500 으로 센다
+        try:
+            response = await call_next(request)
+            status = str(response.status_code)
+            return response
+        finally:
+            if request.url.path.startswith("/api/"):
+                REQUESTS.labels(route_label(request), status).inc()
 
     def card(aid: int, reason: str) -> dict:
         a = art.catalog[aid]
