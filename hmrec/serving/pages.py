@@ -9,6 +9,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 
+from hmrec.artifacts import BANDS
 from hmrec.types import Event, age_band
 
 TEMPLATES = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -22,12 +23,20 @@ def _uid(request: Request) -> tuple[str, bool]:
     return (uid, False) if UID_RE.match(uid) else (uuid.uuid4().hex, True)
 
 
+def persona_menu(personas: dict, per_band: int = 2) -> list[dict]:
+    """나이대마다 per_band 명씩, 나이대 순서대로."""
+    names = sorted(personas, key=lambda n: int(n.split(":")[1]))
+    menu = []
+    for band in BANDS:
+        picked = [n for n in names if age_band(personas[n][0]) == band][:per_band]
+        menu += [{"name": n, "label": f"고객 {n.split(':')[1]}", "band": band} for n in picked]
+    return menu
+
+
 def register_pages(app: FastAPI) -> None:
     art, store = app.state.art, app.state.store
-    persona_names = sorted(art.personas, key=lambda n: int(n.split(":")[1]))
-    personas_menu = [
-        {"name": n, "label": f"고객 {n.split(':')[1]}", "band": age_band(art.personas[n][0])} for n in persona_names[:10]
-    ]
+    personas_menu = persona_menu(art.personas)
+    split_uid = app.state.split_uid
 
     def render(request: Request, template: str, uid: str, new: bool, **ctx) -> HTMLResponse:
         ctx.update(uid=uid, personas=personas_menu, is_persona=uid.startswith("persona:"))
@@ -65,8 +74,10 @@ def register_pages(app: FastAPI) -> None:
         if article_id not in art.catalog:
             raise HTTPException(404, "없는 상품")
         uid, new = _uid(request)
+        _, own = split_uid(uid)
         try:
-            store.add(uid, Event(article_id, "click", time.time()))
+            if own:
+                store.add(own, Event(article_id, "click", time.time()))
         except redis.exceptions.RedisError:
             pass  # 저장소가 죽어도 상세 화면은 보여준다
         t = art.article_type[article_id]
@@ -78,8 +89,9 @@ def register_pages(app: FastAPI) -> None:
     @app.get("/cart", response_class=HTMLResponse)
     def cart_page(request: Request):
         uid, new = _uid(request)
+        _, own = split_uid(uid)
         try:
-            events = store.recent(uid)
+            events = store.recent(own) if own else []
         except redis.exceptions.RedisError:
             events = []
         cart: list[int] = []
@@ -95,7 +107,7 @@ def register_pages(app: FastAPI) -> None:
         if name not in art.personas:
             raise HTTPException(404, "없는 페르소나")
         resp = RedirectResponse("/", status_code=303)
-        resp.set_cookie("uid", name, **COOKIE)
+        resp.set_cookie("uid", f"{name}:{uuid.uuid4().hex[:12]}", **COOKIE)  # 원본 위에 덧붙이는 내 세션
         return resp
 
     @app.get("/reset")

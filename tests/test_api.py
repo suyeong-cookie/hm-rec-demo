@@ -59,3 +59,21 @@ def test_healthz(client):
 def test_persona_history_loaded_at_startup(client):
     body = client.get("/api/recommend", params={"uid": "persona:0"}).json()
     assert body["items"][0]["reason"] == "재구매"
+
+
+def test_post_event_to_bare_persona_rejected(client):
+    assert client.post("/api/events", json={"uid": "persona:0", "article_id": A1, "kind": "click"}).status_code == 422
+
+
+def test_persona_session_overlays_own_clicks(client, art_type):
+    uid = "persona:1:abc"
+    assert client.post("/api/events", json={"uid": uid, "article_id": A1, "kind": "click"}).status_code == 204
+    items = client.get("/api/recommend", params={"uid": uid}).json()["items"]
+    assert items[0]["reason"] == "재구매"
+    assert any(art_type[i["article_id"]] == art_type[A1] for i in items)
+
+
+def test_redis_down_keeps_persona_base(client, monkeypatch):
+    monkeypatch.setattr(EventStore, "recent", raise_redis_error)
+    body = client.get("/api/recommend", params={"uid": "persona:0:x"}).json()
+    assert body["degraded"] is True and body["items"][0]["reason"] == "재구매"

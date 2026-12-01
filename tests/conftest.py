@@ -68,3 +68,8 @@ def client(app):
 @pytest.fixture
 def store(app):
     return app.state.store
+
+
+@pytest.fixture
+def art_type(app):
+    return app.state.art.article_type

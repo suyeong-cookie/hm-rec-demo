@@ -1,5 +1,6 @@
 """추천 API. 실행: uvicorn hmrec.serving.app:app (환경변수 ARTIFACTS_DIR, REDIS_URL, IMAGES_DIR)."""
 import os
+import re
 import time
 from pathlib import Path
 from typing import Literal
@@ -16,6 +17,7 @@ from hmrec.recommend.baseline import BaselineRecommender
 from hmrec.serving.pages import register_pages
 from hmrec.serving.store import EventStore
 from hmrec.serving.timing import DEGRADED, REQUESTS, STORE_ERRORS, Stages
+from hmrec.config import MAX_EVENTS
 from hmrec.types import Event, age_band
 
 HERE = Path(__file__).parent
@@ -28,21 +30,20 @@ class EventIn(BaseModel):
     kind: Literal["click", "cart", "purchase"]
 
 
-def _load_personas_with_retry(store: EventStore, personas, wait_s: int = 30) -> None:
-    for i in range(wait_s):
-        try:
-            store.load_personas(personas)
-            return
-        except redis.exceptions.ConnectionError:
-            if i == wait_s - 1:
-                raise
-            time.sleep(1)
+PERSONA_UID = re.compile(r"^(persona:\d+)(?::([A-Za-z0-9]+))?$")
+
+
+def split_uid(uid: str) -> tuple[str | None, str | None]:
+    """(페르소나 이름, 이 방문자 행동을 쓸 키). persona:N 은 읽기 전용, persona:N:xxx 는 그 위에 덧붙이는 세션."""
+    m = PERSONA_UID.match(uid)
+    if not m:
+        return None, uid
+    return m.group(1), uid if m.group(2) else None
 
 
 def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path) -> FastAPI:
     art = load_artifacts(artifacts_dir)
     store = EventStore(redis_client)
-    _load_personas_with_retry(store, art.personas)
     rec = BaselineRecommender(art.lists, art.article_type)
     model_name = f"baseline-{art.version}"
 
@@ -70,13 +71,16 @@ def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path)
         st = Stages()
         degraded = False
         with st.track("total"):
+            base_name, own = split_uid(uid)
+            age, base = art.personas.get(base_name, (None, [])) if base_name else (None, [])
             with st.track("read_events"):
                 try:
-                    events, age = store.recent(uid), store.get_age(uid)
+                    mine = store.recent(own) if own else []
                 except redis.exceptions.RedisError:
                     STORE_ERRORS.inc()
                     DEGRADED.inc()
-                    events, age, degraded = [], None, True
+                    mine, degraded = [], True
+            events = (base + mine)[-MAX_EVENTS:]
             with st.track("recommend"):
                 recs = rec.recommend(events, age_band(age) if age is not None else None, k)
             with st.track("render"):
@@ -85,13 +89,17 @@ def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path)
 
     app.state.recommend_for = recommend_for
     app.state.card = card
+    app.state.split_uid = split_uid
 
     @app.post("/api/events", status_code=204)
     def post_event(ev: EventIn) -> Response:
         if ev.article_id not in art.catalog:
             raise HTTPException(422, "카탈로그에 없는 상품")
+        _, own = split_uid(ev.uid)
+        if own is None:
+            raise HTTPException(422, "페르소나 원본 기록은 바꿀 수 없음")
         try:
-            store.add(ev.uid, Event(ev.article_id, ev.kind, time.time()))
+            store.add(own, Event(ev.article_id, ev.kind, time.time()))
         except redis.exceptions.RedisError:
             STORE_ERRORS.inc()
             raise HTTPException(503, "행동 저장소 오류")

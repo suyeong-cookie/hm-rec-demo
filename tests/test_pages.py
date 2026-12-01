@@ -62,3 +62,26 @@ def test_cart_shows_carted_until_purchased(client):
 def test_debug_panel_shows_timings(client):
     html = client.get("/").text
     assert 'class="debug"' in html and "read_events" in html and "baseline-v1" in html
+
+
+def test_persona_base_is_read_only(app):
+    from fastapi.testclient import TestClient
+
+    a = TestClient(app)
+    a.get("/persona/persona:0")
+    for _ in range(50):
+        a.get(f"/item/{A1}")
+    b = TestClient(app)
+    html = b.get("/persona/persona:0", follow_redirects=True).text
+    assert html.split('class="badge">')[1].startswith("재구매")
+    assert b.cookies.get("uid") != a.cookies.get("uid")
+
+
+def test_persona_menu_two_per_band():
+    from hmrec.serving.pages import persona_menu
+    from hmrec.types import Event
+
+    ages = {"~24": 20, "25-34": 30, "35-44": 40, "45-54": 50, "55~": 60}
+    personas = {f"persona:{i}": (list(ages.values())[i // 40], [Event(1, "purchase", 1.0)]) for i in range(200)}
+    menu = persona_menu(personas, per_band=2)
+    assert [m["band"] for m in menu] == [b for b in ages for _ in range(2)]
