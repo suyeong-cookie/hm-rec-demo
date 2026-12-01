@@ -1,4 +1,6 @@
-"""Locust CSV(u{사용자수}_stats.csv)를 읽어 동시 사용자별 응답 시간·처리량 그래프와 summary.json 을 만든다."""
+"""Locust CSV(u{사용자수}_stats.csv)와 단계별 /metrics 전후 파일(u{N}_metrics_before/after.txt)을 읽어
+동시 사용자별 응답 시간·처리량 그래프와 summary.json 을 만든다. 서버 단계별 분위수는 Prometheus 의
+histogram_quantile 과 같은 방식(칸 안 직선 보간)으로 전후 차이에서 계산한다."""
 import csv
 import json
 import re
@@ -25,6 +27,47 @@ def parse_stats(csv_path: Path) -> list[dict]:
         ]
 
 
+BUCKET_RE = re.compile(r'^rec_stage_seconds_bucket\{le="([^"]+)",stage="([^"]+)"\} ([0-9.e+]+)$')
+
+
+def _buckets(path: Path) -> dict[str, dict[float, float]]:
+    out: dict[str, dict[float, float]] = {}
+    for line in path.read_text().splitlines():
+        m = BUCKET_RE.match(line)
+        if m:
+            out.setdefault(m.group(2), {})[float(m.group(1))] = float(m.group(3))
+    return out
+
+
+def _quantile(q: float, cum: list[tuple[float, float]]) -> float:
+    total = cum[-1][1]
+    rank = q * total
+    prev_le, prev_c = 0.0, 0.0
+    for le, c in cum:
+        if c >= rank:
+            if le == float("inf"):
+                return prev_le
+            return prev_le + (le - prev_le) * (rank - prev_c) / (c - prev_c) if c > prev_c else le
+        prev_le, prev_c = le, c
+    return prev_le
+
+
+def server_stages(before: Path, after: Path) -> dict[str, dict]:
+    b, a = _buckets(before), _buckets(after)
+    out = {}
+    for stage, buckets in a.items():
+        cum = sorted((le, n - b.get(stage, {}).get(le, 0.0)) for le, n in buckets.items())
+        total = cum[-1][1]
+        if total <= 0:
+            continue
+        out[stage] = {
+            "count": int(total),
+            **{f"p{int(q * 100)}_ms": round(_quantile(q, cum) * 1000, 3) for q in (0.5, 0.95, 0.99)},
+            "share_le_ms": {f"{le * 1000:g}": round(c / total, 3) for le, c in cum if le <= 0.005},
+        }
+    return out
+
+
 def plot(run_dir: Path) -> Path:
     files = sorted(run_dir.glob("u*_stats.csv"), key=lambda p: int(re.match(r"u(\d+)_", p.name).group(1)))
     summary = []
@@ -36,6 +79,10 @@ def plot(run_dir: Path) -> Path:
             "users": int(re.match(r"u(\d+)_", p.name).group(1)), **{k: agg[k] for k in ("requests", "failures", "p50_ms", "p95_ms", "p99_ms", "rps")},
             "recommend_p95_ms": rec["p95_ms"] if rec else None,
         })
+        u = summary[-1]["users"]
+        before, after = run_dir / f"u{u}_metrics_before.txt", run_dir / f"u{u}_metrics_after.txt"
+        if before.exists() and after.exists():
+            summary[-1]["server"] = server_stages(before, after)
     (run_dir / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1))
 
     users = [s["users"] for s in summary]
