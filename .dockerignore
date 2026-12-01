@@ -1,8 +1,8 @@
-data
-artifacts
+/data
+/artifacts
 .venv
 .git
 .superpowers
-docs
-tests
+/docs
+/tests
 **/__pycache__
