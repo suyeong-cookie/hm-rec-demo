@@ -1,0 +1,120 @@
+# HELP python_gc_objects_collected_total Objects collected during gc
+# TYPE python_gc_objects_collected_total counter
+python_gc_objects_collected_total{generation="0"} 515026.0
+python_gc_objects_collected_total{generation="1"} 64893.0
+python_gc_objects_collected_total{generation="2"} 5183.0
+# HELP python_gc_objects_uncollectable_total Uncollectable objects found during GC
+# TYPE python_gc_objects_uncollectable_total counter
+python_gc_objects_uncollectable_total{generation="0"} 0.0
+python_gc_objects_uncollectable_total{generation="1"} 0.0
+python_gc_objects_uncollectable_total{generation="2"} 0.0
+# HELP python_gc_collections_total Number of times this generation was collected
+# TYPE python_gc_collections_total counter
+python_gc_collections_total{generation="0"} 3391.0
+python_gc_collections_total{generation="1"} 308.0
+python_gc_collections_total{generation="2"} 26.0
+# HELP python_info Python platform information
+# TYPE python_info gauge
+python_info{implementation="CPython",major="3",minor="11",patchlevel="18",version="3.11.18"} 1.0
+# HELP process_virtual_memory_bytes Virtual memory size in bytes.
+# TYPE process_virtual_memory_bytes gauge
+process_virtual_memory_bytes 3.759607808e+09
+# HELP process_resident_memory_bytes Resident memory size in bytes.
+# TYPE process_resident_memory_bytes gauge
+process_resident_memory_bytes 2.64359936e+08
+# HELP process_start_time_seconds Start time of the process since unix epoch in seconds.
+# TYPE process_start_time_seconds gauge
+process_start_time_seconds 1.79611490677e+09
+# HELP process_cpu_seconds_total Total user and system CPU time spent in seconds.
+# TYPE process_cpu_seconds_total counter
+process_cpu_seconds_total 88.75
+# HELP process_open_fds Number of open file descriptors.
+# TYPE process_open_fds gauge
+process_open_fds 33.0
+# HELP process_max_fds Maximum number of open file descriptors.
+# TYPE process_max_fds gauge
+process_max_fds 1024.0
+# HELP rec_stage_seconds 추천 요청 단계별 시간(초)
+# TYPE rec_stage_seconds histogram
+rec_stage_seconds_bucket{le="0.001",stage="read_events"} 23296.0
+rec_stage_seconds_bucket{le="0.002",stage="read_events"} 30233.0
+rec_stage_seconds_bucket{le="0.005",stage="read_events"} 34615.0
+rec_stage_seconds_bucket{le="0.01",stage="read_events"} 35363.0
+rec_stage_seconds_bucket{le="0.02",stage="read_events"} 35423.0
+rec_stage_seconds_bucket{le="0.05",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="0.1",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="0.2",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="0.5",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="1.0",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="2.0",stage="read_events"} 35439.0
+rec_stage_seconds_bucket{le="+Inf",stage="read_events"} 35439.0
+rec_stage_seconds_count{stage="read_events"} 35439.0
+rec_stage_seconds_sum{stage="read_events"} 40.65018774243072
+rec_stage_seconds_bucket{le="0.001",stage="recommend"} 35429.0
+rec_stage_seconds_bucket{le="0.002",stage="recommend"} 35437.0
+rec_stage_seconds_bucket{le="0.005",stage="recommend"} 35437.0
+rec_stage_seconds_bucket{le="0.01",stage="recommend"} 35437.0
+rec_stage_seconds_bucket{le="0.02",stage="recommend"} 35437.0
+rec_stage_seconds_bucket{le="0.05",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="0.1",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="0.2",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="0.5",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="1.0",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="2.0",stage="recommend"} 35439.0
+rec_stage_seconds_bucket{le="+Inf",stage="recommend"} 35439.0
+rec_stage_seconds_count{stage="recommend"} 35439.0
+rec_stage_seconds_sum{stage="recommend"} 2.5912888604216278
+rec_stage_seconds_bucket{le="0.001",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.002",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.005",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.01",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.02",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.05",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.1",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.2",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="0.5",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="1.0",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="2.0",stage="render"} 35439.0
+rec_stage_seconds_bucket{le="+Inf",stage="render"} 35439.0
+rec_stage_seconds_count{stage="render"} 35439.0
+rec_stage_seconds_sum{stage="render"} 1.1452501241583377
+rec_stage_seconds_bucket{le="0.001",stage="total"} 21414.0
+rec_stage_seconds_bucket{le="0.002",stage="total"} 29484.0
+rec_stage_seconds_bucket{le="0.005",stage="total"} 34558.0
+rec_stage_seconds_bucket{le="0.01",stage="total"} 35358.0
+rec_stage_seconds_bucket{le="0.02",stage="total"} 35421.0
+rec_stage_seconds_bucket{le="0.05",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="0.1",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="0.2",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="0.5",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="1.0",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="2.0",stage="total"} 35439.0
+rec_stage_seconds_bucket{le="+Inf",stage="total"} 35439.0
+rec_stage_seconds_count{stage="total"} 35439.0
+rec_stage_seconds_sum{stage="total"} 46.10805797728244
+# HELP rec_stage_seconds_created 추천 요청 단계별 시간(초)
+# TYPE rec_stage_seconds_created gauge
+rec_stage_seconds_created{stage="read_events"} 1.7961149088002245e+09
+rec_stage_seconds_created{stage="recommend"} 1.7961149088004065e+09
+rec_stage_seconds_created{stage="render"} 1.7961149088005087e+09
+rec_stage_seconds_created{stage="total"} 1.7961149088005543e+09
+# HELP rec_store_errors_total Redis 오류 수
+# TYPE rec_store_errors_total counter
+rec_store_errors_total 0.0
+# HELP rec_store_errors_created Redis 오류 수
+# TYPE rec_store_errors_created gauge
+rec_store_errors_created 1.7961149082473552e+09
+# HELP rec_requests_total 요청 수
+# TYPE rec_requests_total counter
+rec_requests_total{endpoint="/api/recommend",status="200"} 35439.0
+rec_requests_total{endpoint="/api/events",status="204"} 15647.0
+# HELP rec_requests_created 요청 수
+# TYPE rec_requests_created gauge
+rec_requests_created{endpoint="/api/recommend",status="200"} 1.7961149088008637e+09
+rec_requests_created{endpoint="/api/events",status="204"} 1.7961149151834843e+09
+# HELP rec_degraded_total 기록 없이 답한 추천 요청 수
+# TYPE rec_degraded_total counter
+rec_degraded_total 0.0
+# HELP rec_degraded_created 기록 없이 답한 추천 요청 수
+# TYPE rec_degraded_created gauge
+rec_degraded_created 1.7961149082473712e+09

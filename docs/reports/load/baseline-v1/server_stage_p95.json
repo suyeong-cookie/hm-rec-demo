@@ -1,1 +1,0 @@
-{"status":"success","data":{"resultType":"vector","result":[{"metric":{"stage":"total"},"value":[1796114079.858,"0.0072298286503060215"]},{"metric":{"stage":"read_events"},"value":[1796114079.858,"0.006948607050587351"]},{"metric":{"stage":"recommend"},"value":[1796114079.858,"0.0009501202303854638"]},{"metric":{"stage":"render"},"value":[1796114079.858,"0.00095"]}]}}
