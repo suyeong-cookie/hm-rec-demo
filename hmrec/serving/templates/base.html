@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}H&M 추천 데모{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body data-uid="{{ uid }}">
+  <header class="top">
+    <a class="logo" href="/">추천 데모</a>
+    <nav class="who">
+      <span class="now">{% if is_persona %}지금: 고객 {{ uid.split(':')[1] }}{% else %}지금: 새 방문자{% endif %}</span>
+      <a href="/reset">새 방문자로 시작</a>
+      <details class="persona-menu">
+        <summary>실제 고객으로 보기</summary>
+        <ul>
+          {% for p in personas %}<li><a href="/persona/{{ p.name }}">{{ p.label }} · {{ p.band }}</a></li>{% endfor %}
+        </ul>
+      </details>
+      <a href="/cart">장바구니</a>
+    </nav>
+  </header>
+  <main>{% block main %}{% endblock %}</main>
+  <script src="/static/app.js"></script>
+</body>
+</html>

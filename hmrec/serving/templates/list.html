@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% from "_card.html" import product %}
+{% block title %}{{ title }} · H&M 추천 데모{% endblock %}
+{% block main %}
+<h2>{{ title }}</h2>
+<div class="grid">{% for c in items %}{{ product(c, badge=False) }}{% endfor %}</div>
+{% endblock %}

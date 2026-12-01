@@ -1,0 +1,11 @@
+{% macro product(c, cls="card", badge=True) -%}
+<a class="{{ cls }}" href="/item/{{ c.article_id }}">
+  <img src="{{ c.image }}" alt="{{ c.name }}" loading="lazy">
+  <div class="meta">
+    <div class="name">{{ c.name }}</div>
+    <div class="sub">{{ c.type }} · {{ c.colour }}</div>
+    <div class="price">가격 지수 {{ c.price_index }}</div>
+    {% if badge and c.reason %}<span class="badge">{{ c.reason }}</span>{% endif %}
+  </div>
+</a>
+{%- endmacro %}

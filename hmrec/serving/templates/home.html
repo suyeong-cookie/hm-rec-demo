@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_card.html" import product %}
+{% block main %}
+<div class="layout">
+  <div class="content">
+    <section>
+      <h2>추천</h2>
+      <p class="hint">상품을 눌러 보면 이 칸이 바뀝니다. 배지는 그 상품이 어느 경로로 추천됐는지입니다.</p>
+      <div class="grid">{% for c in recs %}{{ product(c, "rec-card") }}{% endfor %}</div>
+    </section>
+    <section>
+      <h2>지금 인기</h2>
+      <div class="grid">{% for c in popular %}{{ product(c, "pop-card", badge=False) }}{% endfor %}</div>
+    </section>
+  </div>
+  <aside id="history">
+    <h3>내 행동 기록</h3>
+    {% if not history %}<p class="hint">아직 없음</p>{% endif %}
+    {% for h in history %}
+    <a class="hist" href="/item/{{ h.article_id }}"><img src="{{ h.image }}" alt=""><span>{{ h.kind }} · {{ h.name }}</span></a>
+    {% endfor %}
+  </aside>
+</div>
+<details class="debug">
+  <summary>디버그</summary>
+  <table>
+    <tr><th>모델</th><td>{{ model }}</td></tr>
+    <tr><th>degraded</th><td>{{ degraded }}</td></tr>
+    {% for k, v in timings.items() %}<tr><th>{{ k }}</th><td>{{ v }} ms</td></tr>{% endfor %}
+  </table>
+</details>
+{% endblock %}

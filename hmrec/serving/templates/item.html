@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_card.html" import product %}
+{% block title %}{{ item.name }} · H&M 추천 데모{% endblock %}
+{% block main %}
+<div class="detail">
+  <img src="{{ item.image }}" alt="{{ item.name }}">
+  <div>
+    <h2>{{ item.name }}</h2>
+    <p class="sub"><a href="/type/{{ type_no }}">{{ item.type }}</a> · {{ item.colour }} · {{ group }}</p>
+    <p class="price">가격 지수 {{ item.price_index }}</p>
+    <p>{{ desc }}</p>
+    <button data-aid="{{ item.article_id }}" data-kind="cart">장바구니에 담기</button>
+    <button data-aid="{{ item.article_id }}" data-kind="purchase">바로 구매</button>
+    <p class="toast" hidden></p>
+  </div>
+</div>
+<section>
+  <h3>같은 유형 인기</h3>
+  <div class="grid">{% for c in same %}{{ product(c) }}{% endfor %}</div>
+</section>
+{% endblock %}

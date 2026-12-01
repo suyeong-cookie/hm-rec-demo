@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from hmrec.artifacts import load_artifacts
 from hmrec.data.images import image_relpath
 from hmrec.recommend.baseline import BaselineRecommender
+from hmrec.serving.pages import register_pages
 from hmrec.serving.store import EventStore
 from hmrec.serving.timing import DEGRADED, REQUESTS, STORE_ERRORS, Stages
 from hmrec.types import Event, age_band
@@ -83,6 +84,7 @@ def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path)
         return {"items": items, "timings_ms": st.ms, "degraded": degraded, "model": model_name, "events": events}
 
     app.state.recommend_for = recommend_for
+    app.state.card = card
 
     @app.post("/api/events", status_code=204)
     def post_event(ev: EventIn) -> Response:
@@ -109,6 +111,7 @@ def create_app(artifacts_dir: Path, redis_client: redis.Redis, images_dir: Path)
     def healthz() -> dict:
         return {"ok": True, "artifacts": art.version}
 
+    register_pages(app)
     return app
 
 
